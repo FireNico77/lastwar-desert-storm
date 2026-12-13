@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Last War 砂漠の戦場 配置管理</title>
+<style>
+:root{--bg:#0b1220;--panel:#141f31;--panel2:#1b2940;--line:#2b3a52;--text:#f4f7fb;--muted:#a4b1c4;--blue:#38bdf8;--green:#22c55e;--yellow:#fbbf24;--red:#f87171}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+header{padding:14px 16px;background:#101827;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+h1{font-size:18px;margin:0 0 4px}.muted{color:var(--muted);font-size:12px}
+nav{display:flex;gap:6px;overflow:auto;padding:9px;background:#101827;position:sticky;top:62px;z-index:9}
+button,.btn{border:0;border-radius:10px;background:#293951;color:white;padding:10px 12px;font-weight:650;cursor:pointer}
+button.primary{background:#0284c7}button.good{background:#15803d}button.danger{background:#b91c1c}button:disabled{opacity:.45;cursor:not-allowed}
+nav button.active{background:#0284c7}
+main{max-width:1100px;margin:auto;padding:12px}.view{display:none}.view.active{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--panel2);padding:12px;border-radius:12px}.big{font-size:23px;font-weight:800}
+input,select,textarea{width:100%;min-width:0;margin:5px 0;padding:10px;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:9px;font:inherit}
+label{font-size:12px;color:var(--muted)}.row{display:grid;grid-template-columns:1.4fr 1fr auto;gap:7px;align-items:center}
+.actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}.tag{font-size:11px;padding:3px 7px;border-radius:20px;background:#34445d}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--muted);font-weight:600}
+input[type=checkbox]{width:auto;transform:scale(1.15)}.memberrow{display:grid;grid-template-columns: minmax(100px,1.2fr) minmax(90px,1fr) 65px 65px;gap:7px;align-items:center}
+.facility{border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:12px;min-width:0}
+.facility.priority{border-color:#b98b2e;background:linear-gradient(145deg,#302817,#141f31)}
+.fac-title{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:750}
+.person{background:#0b1728;border:1px solid #33465f;border-radius:9px;padding:8px;margin-top:7px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.person small{color:var(--muted)}.power{font-weight:750;font-variant-numeric:tabular-nums}
+.priority-label{color:#fbbf24;font-size:11px}.hint{background:#10243a;padding:11px;border-radius:10px;color:#d7e7f7;font-size:13px;line-height:1.55}
+.roam{border:1px solid #2563eb;background:#102449;border-radius:13px;padding:12px;margin-bottom:12px}
+.roam .person{background:#0c1b36}.empty{color:#718096;font-size:13px;padding:10px 4px}
+.small{font-size:11px;color:var(--muted)}.pill{border-radius:99px;padding:3px 8px;background:#25364e;font-size:11px}
+footer{text-align:center;color:#718096;font-size:11px;padding:18px}
+@media(min-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.facilities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🏜️ Last War 砂漠の戦場 配置管理</h1>
+  <div class="muted">R4・R5用 / 第1部隊戦力を基準に自動配置</div>
+</header>
+<nav>
+  <button class="active" data-tab="home">概要</button>
+  <button data-tab="members">メンバー管理</button>
+  <button data-tab="plan">自動配置・調整</button>
+  <button data-tab="share">保存・共有</button>
+</nav>
+<main>
+<section id="home" class="view active">
+  <div class="stats">
+    <div class="stat"><div class="muted">登録メンバー</div><div class="big" id="statAll">0</div></div>
+    <div class="stat"><div class="muted">今回の参加者</div><div class="big" id="statJoin">0</div></div>
+    <div class="stat"><div class="muted">遊撃隊</div><div class="big">3名</div></div>
+    <div class="stat"><div class="muted">通常施設</div><div class="big">8か所</div></div>
+  </div>
+  <div class="card">
+    <h3>配置ルール</h3>
+    <div class="hint">
+      ① 参加者の第1部隊戦力上位3名を遊撃隊に選出。<br>
+      ② 残りを「強い人＋弱い人」の組み合わせを基本にペア化。<br>
+      ③ ペア内の強い方の戦力が高い順に、テックセンター → 自軍側製油所 → 敵側野戦病院2か所へ配置。<br>
+      ④ 残り4施設はペア合計戦力がなるべく均等になるよう配置。<br>
+      ⑤ 参加人数が奇数の場合は、最後の1名を単独枠に配置。
+    </div>
+    <div class="actions"><button class="primary" onclick="go('members')">メンバーを登録する</button><button onclick="go('plan')">配置を確認する</button></div>
+  </div>
+  <div class="card">
+    <h3>施設の構成</h3>
+    <p>①情報センター、②⑦精油所、③～⑥野戦病院、⑧テックセンターの計8施設です。</p>
+    <p class="small">⑨兵器庫・⑩傭兵アジト・⑪ミサイルサイロは初期配置の対象外です。左右のどちらが自軍側かは、配置画面で毎回選択します。</p>
+  </div>
+</section>
+
+<section id="members" class="view">
+  <div class="card">
+    <h3>メンバーを一括登録</h3>
+    <p class="muted">1行に「名前,第1部隊戦力」。タブ区切り・カンマ区切りのどちらも読み込めます。戦力は「12,500,000」または「1250万」などで入力できます。</p>
+    <textarea id="bulk" rows="5" placeholder="PlayerA,12500000&#10;PlayerB,11800000&#10;PlayerC,10500000"></textarea>
+    <div class="actions"><button class="primary" onclick="bulkAdd()">一括登録・更新</button><button onclick="downloadTemplate()">CSVテンプレート</button></div>
+  </div>
+  <div class="card">
+    <h3>個別登録</h3>
+    <div class="row">
+      <input id="newName" placeholder="プレイヤー名">
+      <input id="newPower" inputmode="numeric" placeholder="第1部隊戦力">
+      <button class="good" onclick="addMember()">追加</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="fac-title"><h3>メンバー一覧</h3><span class="pill" id="memberCount">0名</span></div>
+    <div class="actions"><button onclick="sortMembers()">戦力順に並べる</button><button class="danger" onclick="clearMembers()">全員削除</button></div>
+    <div class="tablewrap"><table><thead><tr><th>#</th><th>名前</th><th>第1部隊戦力</th><th>今回参加</th><th>操作</th></tr></thead><tbody id="memberTable"></tbody></table></div>
+  </div>
+</section>
+
+<section id="plan" class="view">
+  <div class="card">
+    <div class="fac-title"><h3>今回の参加者</h3><span class="pill" id="planCount">0名</span></div>
+    <p class="muted">メンバー管理で「今回参加」にチェックした人が対象です。</p>
+    <label for="ownSide">今回の自軍側（左右）</label>
+    <select id="ownSide"><option value="">選択してください</option><option value="left">左側が自軍</option><option value="right">右側が自軍</option></select>
+    <div class="actions"><button class="primary" onclick="makePlan()">自動配置する</button><button onclick="clearPlan()">配置をクリア</button><button onclick="window.print()">印刷</button></div>
+    <div id="planMessage" class="hint" style="margin-top:10px">参加者を登録して「自動配置する」を押してください。</div>
+  </div>
+  <div id="roamBox"></div>
+  <div class="facilities" id="facilityGrid"></div>
+  <div class="card" id="swapBox">
+    <h3>手動で入れ替え</h3>
+    <p class="muted">配置済みメンバー2名を選び、入れ替えできます。遊撃隊と施設担当の間も交換できます。</p>
+    <div class="grid">
+      <select id="swapA"><option value="">1人目を選択</option></select>
+      <select id="swapB"><option value="">2人目を選択</option></select>
+    </div>
+    <div class="actions"><button class="primary" onclick="swapPeople()">選択した2名を入れ替える</button></div>
+  </div>
+</section>
+
+<section id="share" class="view">
+  <div class="card">
+    <h3>データの保存・共有</h3>
+    <p class="muted">この端末のブラウザに自動保存されます。別のR4・R5端末と共有する場合はJSONバックアップを受け渡すか、Apps Script同期を設定してください。</p>
+    <div class="actions"><button class="primary" onclick="exportJSON()">JSONバックアップを書き出す</button><label class="btn">JSONを読み込む<input id="importFile" type="file" accept=".json,application/json" style="display:none" onchange="importJSON(event)"></label></div>
+  </div>
+  <div class="card">
+    <h3>Google Apps Script 同期（任意）</h3>
+    <label>Apps Script WebアプリURL（/exec）</label><input id="apiUrl" placeholder="https://script.google.com/macros/s/.../exec">
+    <label>共有キー（Apps Script側と同じ値）</label><input id="apiKey" type="password" placeholder="共有キー">
+    <div class="actions"><button class="good" onclick="saveApi()">接続設定を保存</button><button onclick="syncCloud()">クラウドと同期</button></div>
+    <div id="syncStatus" class="muted">未設定</div>
+  </div>
+  <div class="card">
+    <h3>注意</h3>
+    <p class="muted">この初版はR4・R5向けの運用を想定していますが、URLを知る人を自動的にR4・R5と判定するログイン機能はありません。共有キーは連盟内の管理者だけで管理してください。ゲームの公式アプリとは連携していません。</p>
+  </div>
+</section>
+</main>
+<footer>Last War Desert Storm Planner · v1.1 · データは端末内に保存されます</footer>
+
+<script>
+const KEY='lw_desert_planner_v1';
+const APIKEY='lw_desert_api_v1';
+const FACILITIES=[
+ {id:'info',num:1,name:'情報センター'},
+ {id:'oilLeft',num:2,name:'精油所',side:'left'},
+ {id:'hospitalLeftTop',num:3,name:'野戦病院',side:'left',position:'上段'},
+ {id:'hospitalLeftBottom',num:4,name:'野戦病院',side:'left',position:'下段'},
+ {id:'hospitalRightTop',num:5,name:'野戦病院',side:'right',position:'上段'},
+ {id:'hospitalRightBottom',num:6,name:'野戦病院',side:'right',position:'下段'},
+ {id:'oilRight',num:7,name:'精油所',side:'right'},
+ {id:'tech',num:8,name:'テックセンター'}
+];
+function facilitiesFor(side){
+ const ownOil=side==='left'?'oilLeft':'oilRight';
+ const enemyOil=side==='left'?'oilRight':'oilLeft';
+ const enemyHospitals=side==='left'?['hospitalRightTop','hospitalRightBottom']:['hospitalLeftTop','hospitalLeftBottom'];
+ const ownHospitals=side==='left'?['hospitalLeftTop','hospitalLeftBottom']:['hospitalRightTop','hospitalRightBottom'];
+ const priority=['tech',ownOil,...enemyHospitals];
+ const regular=['info',...ownHospitals,enemyOil];
+ return FACILITIES.map(f=>({...f,priority:priority.indexOf(f.id)>=0?priority.indexOf(f.id)+1:0,role:f.id==='tech'?'テックセンター':f.id===ownOil?'自軍側精油所':f.id===enemyOil?'敵側精油所':enemyHospitals.includes(f.id)?`敵側野戦病院（${f.position}）`:ownHospitals.includes(f.id)?`自軍側野戦病院（${f.position}）`:'情報センター'}));
+}
+let db=load();
+let plan=db.plan||null;
+// v1.0の旧施設IDによる配置は、新しい左右判定で作り直す
+if(plan && !plan.side) plan=null;
+function load(){try{return JSON.parse(localStorage.getItem(KEY))||{members:[],plan:null}}catch(e){return {members:[],plan:null}}}
+function save(){db.plan=plan;localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(n){return Number(n||0).toLocaleString('ja-JP')}
+function parsePower(v){let s=String(v||'').trim().replace(/,/g,'').replace(/\s/g,'');if(!s)return 0;let m=s.match(/^([\d.]+)(万|億)$/);if(m)return Math.round(Number(m[1])*(m[2]==='億'?100000000:10000));return Number(s)||0}
+function go(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));window.scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
+function addMember(){let name=$('newName').value.trim(),power=parsePower($('newPower').value);if(!name||!power){alert('名前と戦力を入力してください');return}upsert(name,power);$('newName').value='';$('newPower').value='';save()}
+function upsert(name,power){let old=db.members.find(m=>m.name.toLowerCase()===name.toLowerCase());if(old){old.power=power}else db.members.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()+Math.random()),name,power,join:true})}
+function bulkAdd(){let lines=$('bulk').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let n=0;for(let line of lines){let p=line.includes('\t')?line.split('\t'):line.split(',');if(p.length<2)continue;let name=p[0].trim(),power=parsePower(p.slice(1).join('').trim());if(name&&power){upsert(name,power);n++}}$('bulk').value='';save();alert(n+'名を登録・更新しました')}
+function downloadTemplate(){let blob=new Blob(['名前,第1部隊戦力\nプレイヤーA,12500000\nプレイヤーB,11800000\n'],{type:'text/csv;charset=utf-8'});downloadBlob(blob,'desert-storm-members-template.csv')}
+function downloadBlob(blob,name){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href)}
+function updateMember(id,key,val){let m=db.members.find(x=>x.id===id);if(!m)return;if(key==='name')m.name=val;if(key==='power')m.power=parsePower(val);if(key==='join')m.join=!!val;save()}
+function removeMember(id){if(!confirm('このメンバーを削除しますか？'))return;db.members=db.members.filter(m=>m.id!==id);if(plan)plan=null;save()}
+function clearMembers(){if(!confirm('登録メンバーを全員削除しますか？'))return;db.members=[];plan=null;save()}
+function sortMembers(){db.members.sort((a,b)=>b.power-a.power);save()}
+function renderMembers(){
+ $('memberCount').textContent=db.members.length+'名';
+ let arr=[...db.members].sort((a,b)=>b.power-a.power);
+ $('memberTable').innerHTML=arr.map((m,i)=>`<tr><td>${i+1}</td><td><input value="${esc(m.name)}" onchange="updateMember('${m.id}','name',this.value)"></td><td><input inputmode="numeric" value="${m.power}" onchange="updateMember('${m.id}','power',this.value)"></td><td><input type="checkbox" ${m.join?'checked':''} onchange="updateMember('${m.id}','join',this.checked)"></td><td><button class="danger" onclick="removeMember('${m.id}')">削除</button></td></tr>`).join('');
+}
+function makePlan(){
+ let side=$('ownSide').value;
+ if(!side){alert('今回の自軍側が左・右のどちらか選択してください');return}
+ let facilities=facilitiesFor(side);
+ let members=db.members.filter(m=>m.join).sort((a,b)=>b.power-a.power);
+ if(!members.length){alert('参加者がいません');return}
+ let roamers=members.slice(0,Math.min(3,members.length));
+ let rest=members.slice(roamers.length);
+ let pairs=[];
+ while(rest.length>=2){let strong=rest.shift(),weak=rest.pop();pairs.push({members:[strong,weak],sum:strong.power+weak.power,max:strong.power})}
+ let solo=rest.length?rest.pop():null;
+ pairs.sort((a,b)=>b.max-a.max||b.sum-a.sum);
+ let assigned={};
+ let priority=facilities.filter(f=>f.priority>0).sort((a,b)=>a.priority-b.priority);
+ let regular=facilities.filter(f=>f.priority===0);
+ for(let i=0;i<priority.length;i++)assigned[priority[i].id]=pairs[i]||null;
+ let remaining=pairs.slice(priority.length).sort((a,b)=>b.sum-a.sum);
+ let slots=regular.map(f=>({facility:f,pair:null}));
+ let lo=0,hi=remaining.length-1;
+ for(let i=0;i<slots.length;i++){if(lo<=hi)slots[i].pair=remaining[lo++];if(lo<=hi)slots[slots.length-1-i].pair=remaining[hi--]}
+ slots.forEach(x=>assigned[x.facility.id]=x.pair);
+ plan={roamers:roamers.map(m=>m.id),facilities:assigned,reserves:solo?[solo]:[],side,generatedAt:new Date().toISOString()};
+ save();
+}
+function clearPlan(){plan=null;save()}
+function allAssignedIds(){if(!plan)return[];let a=[...(plan.roamers||[])];Object.values(plan.facilities||{}).forEach(p=>(p?.members||[]).forEach(m=>a.push(m.id)));(plan.reserves||[]).forEach(m=>a.push(m.id));return a}
+function renderPlan(){
+ let joined=db.members.filter(m=>m.join);$('planCount').textContent=joined.length+'名';
+ $('planMessage').textContent=joined.length<3?'参加者が3名未満です。遊撃隊は参加者数に応じて選出されます。':joined.length>20?'参加者が20名を超えています。ゲーム内の参加上限を確認してください。':'参加者 '+joined.length+'名 / 遊撃隊 '+Math.min(3,joined.length)+'名 / 施設担当 '+Math.max(0,joined.length-3)+'名';
+ if(!plan){$('roamBox').innerHTML='';$('facilityGrid').innerHTML='<div class="empty">まだ配置されていません。</div>';fillSwap();return}
+ $('ownSide').value=plan.side||'';
+ const activeFacilities=facilitiesFor(plan.side||'left');
+ const byId=id=>db.members.find(m=>m.id===id);
+ $('roamBox').innerHTML=`<div class="roam"><div class="fac-title"><span>🚀 遊撃隊</span><span class="priority-label">戦力上位3名</span></div>${plan.roamers.map((id,i)=>personHTML(byId(id),i+1)).join('')}</div>${(plan.reserves||[]).length?`<div class="card"><div class="fac-title"><b>予備・応援枠</b><span class="small">施設担当のペア数を超えたメンバー</span></div>${plan.reserves.map((m,i)=>personHTML(m,i+1)).join('')}</div>`:''}`;
+ $('facilityGrid').innerHTML=activeFacilities.map(f=>{
+   let p=plan.facilities?.[f.id];let people=p?.members||[];
+   return `<div class="facility ${f.priority?'priority':''}"><div class="fac-title"><span>#${f.num} ${esc(f.role)}</span>${f.priority?`<span class="priority-label">優先 ${f.priority}</span>`:'<span class="small">通常配置</span>'}</div>${people.length?people.map((m,i)=>personHTML(m,i+1)).join(''):'<div class="empty">未配置</div>'}<div class="small" style="margin-top:8px">合計戦力：<b>${fmt(p?.sum||0)}</b> / 強い方：<b>${fmt(p?.max||0)}</b></div></div>`
+ }).join('');
+ fillSwap();
+}
+function personHTML(m,i){if(!m)return '';return `<div class="person"><span><b>${i}. ${esc(m.name)}</b><br><small>第1部隊</small></span><span class="power">${fmt(m.power)}</span></div>`}
+function fillSwap(){let ids=allAssignedIds();let opts='<option value="">メンバーを選択</option>'+ids.map(id=>{let m=db.members.find(x=>x.id===id);return m?`<option value="${id}">${esc(m.name)}（${fmt(m.power)}）</option>`:''}).join('');$('swapA').innerHTML=opts;$('swapB').innerHTML=opts}
+function locate(id){if(plan.roamers.includes(id))return {type:'roam'};if((plan.reserves||[]).some(m=>m.id===id))return {type:'reserve'};for(let f of FACILITIES){let p=plan.facilities?.[f.id];if(p?.members?.some(m=>m.id===id))return {type:'facility',fid:f.id}}return null}
+function swapPeople(){if(!plan)return alert('先に自動配置してください');let a=$('swapA').value,b=$('swapB').value;if(!a||!b||a===b)return alert('異なる2名を選択してください');let la=locate(a),lb=locate(b);if(!la||!lb)return;
+ let ma=db.members.find(m=>m.id===a),mb=db.members.find(m=>m.id===b);
+ const getSlot=(id,loc)=>{if(loc.type==='roam'){let i=plan.roamers.indexOf(id);return {get:()=>plan.roamers[i],set:v=>plan.roamers[i]=v.id}};if(loc.type==='reserve')return {get:()=>plan.reserves.find(m=>m.id===id),set:v=>{let i=plan.reserves.findIndex(m=>m.id===id);plan.reserves[i]=v}};let p=plan.facilities[loc.fid],i=p.members.findIndex(m=>m.id===id);return {get:()=>p.members[i],set:v=>{p.members[i]=v;recalc(p)}}};
+ let sa=getSlot(a,la),sb=getSlot(b,lb);sa.set(mb);sb.set(ma);save()
+}
+function recalc(p){p.sum=(p.members||[]).reduce((s,m)=>s+m.power,0);p.max=Math.max(0,...(p.members||[]).map(m=>m.power))}
+function renderAll(){ $('statAll').textContent=db.members.length;$('statJoin').textContent=db.members.filter(m=>m.join).length;renderMembers();renderPlan();let a=JSON.parse(localStorage.getItem(APIKEY)||'{}');$('apiUrl').value=a.url||'';$('apiKey').value=a.key||''}
+function exportJSON(){let blob=new Blob([JSON.stringify({members:db.members,plan,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});downloadBlob(blob,'desert-storm-plan.json')}
+function importJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.members))throw Error();db.members=d.members;plan=d.plan||null;save();alert('読み込みました')}catch(err){alert('JSONを読み込めませんでした')}};r.readAsText(f)}
+function saveApi(){localStorage.setItem(APIKEY,JSON.stringify({url:$('apiUrl').value.trim(),key:$('apiKey').value.trim()}));$('syncStatus').textContent='接続設定を保存しました'}
+async function syncCloud(){
+ let a=JSON.parse(localStorage.getItem(APIKEY)||'{}');if(!a.url||!a.key){alert('Apps Script URLと共有キーを入力してください');return}
+ $('syncStatus').textContent='同期中...';
+ try{
+  let r=await fetch(a.url+'?key='+encodeURIComponent(a.key));let d=await r.json();
+  if(d.ok&&d.data){if(confirm('クラウドのデータをこの端末に読み込みますか？\n「キャンセル」を選ぶと、この端末のデータをクラウドへ保存します。')){db=d.data;plan=db.plan||null;save();$('syncStatus').textContent='クラウドから読み込みました'}else{let p=await fetch(a.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:a.key,data:{members:db.members,plan}})});let q=await p.json();$('syncStatus').textContent=q.ok?'クラウドへ保存しました':'保存失敗: '+(q.message||'')} }
+  else $('syncStatus').textContent='同期エラー: '+(d.message||'応答を確認してください')
+ }catch(e){$('syncStatus').textContent='通信エラー。URL・共有キー・デプロイ設定を確認してください'}
+}
+renderAll();
+function $(id){return document.getElementById(id)}
+</script>
+</body>
+</html>
