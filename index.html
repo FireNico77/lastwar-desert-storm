@@ -234,7 +234,7 @@ function swapPeople(){if(!plan)return alert('先に自動配置してくださ�
  let sa=getSlot(a,la),sb=getSlot(b,lb);sa.set(mb);sb.set(ma);save()
 }
 function recalc(p){p.sum=(p.members||[]).reduce((s,m)=>s+m.power,0);p.max=Math.max(0,...(p.members||[]).map(m=>m.power))}
-function renderAll(){ $('statAll').textContent=db.members.length;$('statJoin').textContent=db.members.filter(m=>m.join).length;renderMembers();renderPlan();let a=JSON.parse(localStorage.getItem(APIKEY)||'{}');$('apiUrl').value=a.url||'';$('apiKey').value=a.key||''}
+function renderAll(){ $('statAll').textContent=db.members.length;$('statJoin').textContent=db.members.filter(m=>m.join).length;renderMembers();renderPlan();let a=JSON.parse(localStorage.getItem(APIKEY)||'{}');$('apiUrl').value=a.url||'https://script.google.com/macros/s/AKfycbwMvvZ5j-hQxS74GH-ScPCUzfDBjQCLlROvmRU1PZEDcPiKcLLx5FAdvjW-jizoFoeYGQ/exec';$('apiKey').value=a.key||''
 function exportJSON(){let blob=new Blob([JSON.stringify({members:db.members,plan,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});downloadBlob(blob,'desert-storm-plan.json')}
 function importJSON(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.members))throw Error();db.members=d.members;plan=d.plan||null;save();alert('読み込みました')}catch(err){alert('JSONを読み込めませんでした')}};r.readAsText(f)}
 function saveApi(){localStorage.setItem(APIKEY,JSON.stringify({url:$('apiUrl').value.trim(),key:$('apiKey').value.trim()}));$('syncStatus').textContent='接続設定を保存しました'}
