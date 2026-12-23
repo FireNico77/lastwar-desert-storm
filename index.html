@@ -239,7 +239,13 @@ function allAssignedIds(){if(!plan)return[];let a=[...(plan.roamers||[])];Object
 function renderPlan(){
  let joined=db.members.filter(m=>m.join);$('planCount').textContent=joined.length+'名';
  $('planMessage').textContent=joined.length<3?'参加者が3名未満です。遊撃隊は参加者数に応じて選出されます。':joined.length>20?'参加者が20名を超えています。ゲーム内の参加上限を確認してください。':'参加者 '+joined.length+'名 / 遊撃隊 '+Math.min(3,joined.length)+'名 / 施設担当 '+Math.max(0,joined.length-3)+'名';
- if(!plan){$('roamBox').innerHTML='';$('facilityGrid').innerHTML='<div class="empty">まだ配置されていません。</div>';fillSwap();return}
+if(!plan){
+ $('roamBox').innerHTML='';
+ $('facilityGrid').innerHTML='<div class="empty">まだ配置されていません。</div>';
+ for(let n=1;n<=8;n++){let el=$('map'+n);if(el)el.innerHTML=''}
+ fillSwap();
+ return;
+}
  $('ownSide').value=plan.side||'';
  const activeFacilities=facilitiesFor(plan.side||'left');
  const byId=id=>db.members.find(m=>m.id===id);
