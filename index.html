@@ -247,7 +247,13 @@ if(!plan){
  return;
 }
  $('ownSide').value=plan.side||'';
- const activeFacilities=facilitiesFor(plan.side||'left');
+ const activeFacilities=facilitiesFor(plan.side||'left');for(let n=1;n<=8;n++){
+ let el=$('map'+n);
+ if(!el)continue;
+ let f=activeFacilities.find(x=>Number(x.num)===n);
+ let people=f?(plan.facilities?.[f.id]?.members||[]):[];
+ el.innerHTML=people.slice(0,2).map(m=>`<span>${esc(m.name||'')}</span>`).join('');
+}
  const byId=id=>db.members.find(m=>m.id===id);
  $('roamBox').innerHTML=`<div class="roam"><div class="fac-title"><span>🚀 遊撃隊</span><span class="priority-label">戦力上位3名</span></div>${plan.roamers.map((id,i)=>personHTML(byId(id),i+1)).join('')}</div>${(plan.reserves||[]).length?`<div class="card"><div class="fac-title"><b>予備・応援枠</b><span class="small">施設担当のペア数を超えたメンバー</span></div>${plan.reserves.map((m,i)=>personHTML(m,i+1)).join('')}</div>`:''}`;
  $('facilityGrid').innerHTML=activeFacilities.map(f=>{
