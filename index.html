@@ -102,7 +102,11 @@ footer{text-align:center;color:#718096;font-size:11px;padding:18px}
   </div>
   <div class="card">
     <div class="fac-title"><h3>メンバー一覧</h3><span class="pill" id="memberCount">0名</span></div>
-    <div class="actions"><button onclick="sortMembers()">戦力順に並べる</button><button class="danger" onclick="clearMembers()">全員削除</button></div>
+    <div class="actions">
+  <button onclick="sortMembers()">戦力順に並べる</button>
+  <button onclick="clearParticipation()">今回参加を一括解除</button>
+  <button class="danger" onclick="clearMembers()">全員削除</button>
+</div>
     <div class="tablewrap"><table><thead><tr><th>#</th><th>名前</th><th>第1部隊戦力</th><th>今回参加</th><th>操作</th></tr></thead><tbody id="memberTable"></tbody></table></div>
   </div>
 </section>
