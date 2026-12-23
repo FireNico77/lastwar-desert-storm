@@ -208,6 +208,13 @@ function downloadBlob(blob,name){let a=document.createElement('a');a.href=URL.cr
 function updateMember(id,key,val){let m=db.members.find(x=>x.id===id);if(!m)return;if(key==='name')m.name=val;if(key==='power')m.power=parsePower(val);if(key==='join')m.join=!!val;save()}
 function removeMember(id){if(!confirm('このメンバーを削除しますか？'))return;db.members=db.members.filter(m=>m.id!==id);if(plan)plan=null;save()}
 function clearMembers(){if(!confirm('登録メンバーを全員削除しますか？'))return;db.members=[];plan=null;save()}
+  function clearParticipation(){
+ if(!confirm('全メンバーの「今回参加」を解除しますか？'))return;
+ db.members.forEach(m=>m.join=false);
+ plan=null;
+ save();
+ alert('今回参加を一括解除しました');
+}
 function sortMembers(){db.members.sort((a,b)=>b.power-a.power);save()}
 function renderMembers(){
  $('memberCount').textContent=db.members.length+'名';
