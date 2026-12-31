@@ -229,8 +229,8 @@ function makePlan(){
 let members=allMembers.slice(0,20);
 if(allMembers.length>20)alert('参加者が'+allMembers.length+'名いるため、戦力上位20名で配置します。');
  if(!members.length){alert('参加者がいません');return}
- let roamers=members.slice(0,Math.min(3,members.length));
- let rest=members.slice(roamers.length);
+ let roamers=members.slice(0,Math.min(4,members.length));
+let rest=members.slice(roamers.length);
  let pairs=[];
  while(rest.length>=2){let strong=rest.shift(),weak=rest.pop();pairs.push({members:[strong,weak],sum:strong.power+weak.power,max:strong.power})}
  let solo=rest.length?rest.pop():null;
