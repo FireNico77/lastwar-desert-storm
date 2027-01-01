@@ -299,7 +299,7 @@ if(!plan){
  el.innerHTML=people.slice(0,2).map(m=>`<span>${esc(m.name||'')}</span>`).join('');
 }
  const byId=id=>db.members.find(m=>m.id===id);
- $('roamBox').innerHTML=`<div class="roam"><div class="fac-title"><span>🚀 遊撃隊</span><span class="priority-label">戦力上位3名</span></div>${plan.roamers.map((id,i)=>personHTML(byId(id),i+1)).join('')}</div>${(plan.reserves||[]).length?`<div class="card"><div class="fac-title"><b>予備・応援枠</b><span class="small">施設担当のペア数を超えたメンバー</span></div>${plan.reserves.map((m,i)=>personHTML(m,i+1)).join('')}</div>`:''}`;
+ $('roamBox').innerHTML=`<div class="roam"><div class="fac-title"><span>🚀 遊撃隊</span><span class="priority-label">戦力上位4名</span></div>${plan.roamers.map((id,i)=>personHTML(byId(id),i+1)).join('')}</div>${(plan.reserves||[]).length?`<div class="card"><div class="fac-title"><b>予備・応援枠</b><span class="small">施設担当のペア数を超えたメンバー</span></div>${plan.reserves.map((m,i)=>personHTML(m,i+1)).join('')}</div>`:''}`;
  $('facilityGrid').innerHTML=activeFacilities.map(f=>{
    let p=plan.facilities?.[f.id];let people=p?.members||[];
    return `<div class="facility ${f.priority?'priority':''}"><div class="fac-title"><span>#${f.num} ${esc(f.role)}</span>${f.priority?`<span class="priority-label">優先 ${f.priority}</span>`:'<span class="small">通常配置</span>'}</div>${people.length?people.map((m,i)=>personHTML(m,i+1)).join(''):'<div class="empty">未配置</div>'}<div class="small" style="margin-top:8px">合計戦力：<b>${fmt(p?.sum||0)}</b> / 強い方：<b>${fmt(p?.max||0)}</b></div></div>`
